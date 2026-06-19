@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EPIC — Permission Matrix</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Arial,sans-serif;font-size:13px;background:#f0f2f6;color:#1a1d23;overflow:hidden;height:100vh}
+
+/* ── HEADER ── */
+.hdr{background:#0f172a;height:52px;display:flex;align-items:center;padding:0 24px;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:1px solid #1e293b}
+.hdr-left{display:flex;align-items:center;gap:12px}
+.hdr-logo{font-size:9px;font-weight:800;letter-spacing:2px;color:#94a3b8;text-transform:uppercase;background:#1e293b;padding:4px 9px;border-radius:5px;border:1px solid #334155}
+.hdr h1{font-size:14px;font-weight:600;color:#f1f5f9;letter-spacing:-0.2px}
+.hdr-pill{display:flex;align-items:center;gap:6px;background:#1e293b;border-radius:20px;padding:3px 10px 3px 7px;border:1px solid #334155}
+.hdr-pill-dot{width:6px;height:6px;border-radius:50%;background:#22c55e}
+.hdr-pill span{font-size:10px;color:#64748b}
+.hdr-actions{display:flex;align-items:center;gap:8px}
+.btn-legend{padding:5px 13px;font-size:11px;font-weight:600;border:1px solid #334155;background:transparent;color:#94a3b8;border-radius:6px;cursor:pointer;transition:all 0.15s}
+.btn-legend:hover,.btn-legend.active{background:#1e293b;color:#e2e8f0;border-color:#475569}
+.btn-print{padding:5px 14px;font-size:11px;font-weight:600;border:none;background:#3b82f6;color:#fff;border-radius:6px;cursor:pointer}
+.btn-print:hover{background:#2563eb}
+
+/* ── GROUP CARDS SECTION ── */
+.grp-section{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 24px 14px}
+.section-label{font-size:10px;font-weight:700;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.hint-chip{background:#f1f5f9;border-radius:4px;padding:2px 8px;font-size:10px;color:#64748b;font-weight:500;letter-spacing:0;text-transform:none}
+.grp-row{display:flex;gap:7px;flex-wrap:wrap}
+.grp-card{border-radius:9px;padding:9px 13px 11px;cursor:pointer;border:2px solid transparent;transition:all 0.15s;position:relative;min-width:90px;user-select:none}
+.grp-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,0.18)}
+.grp-card.hl{border-color:rgba(255,255,255,0.6);box-shadow:0 0 0 3px var(--gc,#000)}
+.grp-name{font-size:12px;font-weight:700;color:#fff;letter-spacing:0.1px}
+.grp-count{display:inline-block;margin-top:5px;font-size:9px;font-weight:700;color:rgba(255,255,255,0.5);background:rgba(255,255,255,0.1);border-radius:3px;padding:1px 6px;letter-spacing:0.3px}
+.grp-hint{display:block;margin-top:3px;font-size:9px;color:rgba(255,255,255,0.35);letter-spacing:0.2px}
+
+/* ── FLOATING TOOLTIP ── */
+#tooltip{position:fixed;z-index:9999;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:13px 16px;min-width:200px;max-width:290px;box-shadow:0 12px 32px rgba(0,0,0,0.4);pointer-events:none;font-size:12px;line-height:1.7;display:none;border:1px solid #334155}
+#tooltip .tip-head{font-weight:700;color:#fff;font-size:12px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:7px}
+#tooltip .tip-badge{display:inline-block;width:10px;height:10px;border-radius:2px;flex-shrink:0}
+#tooltip .tip-role{color:#94a3b8;font-size:10px;display:block;padding:1px 0;padding-left:4px}
+#tooltip .tip-role::before{content:'› ';color:#475569}
+
+/* ── CONTROLS BAR ── */
+.controls{background:#fff;border-bottom:1px solid #e2e8f0;padding:9px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.srch{position:relative}
+.srch input{padding:6px 12px 6px 32px;border:1px solid #e2e8f0;border-radius:7px;font-size:11px;width:210px;color:#1a1d23;background:#f8fafc;transition:all 0.15s}
+.srch input:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f620;background:#fff}
+.srch-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:12px;pointer-events:none}
+.ctrl-sep{width:1px;height:20px;background:#e2e8f0;flex-shrink:0}
+.ctrl-lbl{font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:0.8px;text-transform:uppercase;white-space:nowrap}
+.mod-tabs{display:flex;gap:3px;flex-wrap:wrap;flex:1}
+.mtab{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid transparent;color:#64748b;background:transparent;transition:all 0.1s;white-space:nowrap}
+.mtab:hover{background:#f1f5f9;color:#1a1d23;border-color:#e2e8f0}
+.mtab.active{background:#0f172a;color:#fff;border-color:#0f172a}
+.clear-btn{font-size:11px;color:#64748b;cursor:pointer;padding:4px 10px;border-radius:5px;background:transparent;border:1px solid #e2e8f0;white-space:nowrap;transition:all 0.1s}
+.clear-btn:hover{background:#f8fafc;color:#1a1d23}
+
+/* ── STATUS BAR ── */
+.sbar{padding:6px 24px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;font-size:11px;color:#64748b;flex-wrap:wrap}
+.sbar-ct{font-weight:600;color:#0f172a;background:#e2e8f0;border-radius:4px;padding:1px 8px;font-size:10px}
+.sbar-div{color:#cbd5e1}
+.disabled-tag{background:#fee2e2;color:#b91c1c;border-radius:3px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:1px}
+.legend{display:flex;gap:8px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:#64748b;white-space:nowrap}
+
+/* ── LEGEND PANEL (collapsible) ── */
+.legend-panel{background:#fff;border-bottom:2px solid #e2e8f0;overflow:hidden;transition:max-height 0.25s ease,padding 0.2s}
+.legend-panel.open{max-height:300px;padding:12px 24px 16px}
+.legend-panel.closed{max-height:0;padding:0 24px}
+.legend-panel-head{display:none}
+.legend-tbl{border-collapse:collapse;width:100%;font-size:11px}
+.legend-tbl th{padding:6px 12px;background:#f8fafc;color:#475569;font-weight:700;text-align:left;border:1px solid #e2e8f0;white-space:nowrap;font-size:10px;letter-spacing:0.4px;text-transform:uppercase}
+.legend-tbl td{padding:6px 12px;border:1px solid #e2e8f0;color:#374151;vertical-align:middle;line-height:1.5}
+.legend-tbl td:first-child{text-align:center;white-space:nowrap;width:70px}
+.legend-tbl tbody tr:hover td{background:#f8fafc}
+.leg-scope{display:inline-block;padding:1px 7px;border-radius:3px;font-size:10px;font-weight:600;margin-right:4px;white-space:nowrap}
+.scope-all{background:#dbeafe;color:#1e40af}
+.scope-own{background:#fef3c7;color:#92400e}
+.scope-team{background:#ede9fe;color:#5b21b6}
+.scope-none{background:#f1f5f9;color:#94a3b8}
+.ops{color:#374151;font-size:11px}
+.ops .ok{color:#16a34a;font-weight:600}
+.ops .no{color:#dc2626;font-weight:600}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow:auto;flex:1}
+.main-body{display:flex;flex-direction:column;height:calc(100vh - 52px)}
+table{border-collapse:collapse;background:#fff;min-width:100%}
+
+.th-r1 th{padding:10px 14px;font-size:11px;font-weight:600;white-space:nowrap;position:sticky;top:0;z-index:20;border-right:1px solid rgba(255,255,255,0.07);text-align:center}
+.th-r1 th:first-child{position:sticky;left:0;z-index:30;min-width:240px;text-align:left;background:#0f172a;color:#64748b;font-size:10px;font-weight:500;letter-spacing:0.4px}
+
+.th-r2 th{padding:4px 14px;font-size:10px;font-weight:500;white-space:nowrap;position:sticky;top:41px;z-index:20;text-align:center;border-right:1px solid rgba(255,255,255,0.05);cursor:default}
+.th-r2 th:first-child{position:sticky;left:0;z-index:30;text-align:left;background:#1e293b;color:#475569;font-size:10px;padding-left:16px}
+
+/* Colored group header cells */
+.th-r1 .g-su{background:#0f172a;color:#94a3b8}
+.th-r1 .g-pr{background:#5b21b6;color:#ede9fe}
+.th-r1 .g-coo{background:#065f46;color:#d1fae5}
+.th-r1 .g-cfo{background:#0c4a6e;color:#bae6fd}
+.th-r1 .g-svp{background:#7c2d12;color:#fed7aa}
+.th-r1 .g-avp{background:#831843;color:#fce7f3}
+.th-r1 .g-hr{background:#14532d;color:#bbf7d0}
+.th-r1 .g-mgr{background:#1e3a8a;color:#bfdbfe}
+.th-r1 .g-emp{background:#374151;color:#e2e8f0}
+
+.th-r2 .g-su{background:#1e293b;color:#475569}
+.th-r2 .g-pr{background:#3b0764;color:#8b5cf6}
+.th-r2 .g-coo{background:#022c22;color:#34d399}
+.th-r2 .g-cfo{background:#082f49;color:#38bdf8}
+.th-r2 .g-svp{background:#431407;color:#fb923c}
+.th-r2 .g-avp{background:#4a0d2a;color:#f472b6}
+.th-r2 .g-hr{background:#052e16;color:#4ade80}
+.th-r2 .g-mgr{background:#0c1a5c;color:#93c5fd}
+.th-r2 .g-emp{background:#1e293b;color:#94a3b8}
+
+/* Module header rows */
+.mod-row td{padding:7px 16px;font-size:9px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#fff;border:none}
+.mod-row td:first-child{position:sticky;left:0;z-index:5}
+.mod-row td:not(:first-child){opacity:0;padding:7px 4px}
+
+/* Data rows */
+tbody tr:not(.mod-row) td{border-bottom:1px solid #f1f5f9;padding:5px 12px;text-align:center;vertical-align:middle}
+tbody tr:not(.mod-row) td:first-child{position:sticky;left:0;background:#fff;z-index:5;text-align:left;font-size:11.5px;color:#374151;border-right:2px solid #f1f5f9;padding-left:18px;white-space:nowrap}
+tbody tr:not(.mod-row):nth-child(even) td{background:#fafbfd}
+tbody tr:not(.mod-row):nth-child(even) td:first-child{background:#fafbfd}
+tbody tr:not(.mod-row):hover td{background:#eff6ff}
+tbody tr:not(.mod-row):hover td:first-child{background:#eff6ff;color:#1d4ed8}
+
+/* Badges */
+.b{display:inline-flex;align-items:center;justify-content:center;border-radius:5px;padding:3px 10px;font-size:10px;font-weight:700;min-width:56px;letter-spacing:0.2px}
+.F{background:#dcfce7;color:#15803d}
+.V{background:#dbeafe;color:#1d4ed8}
+.O{background:#fef3c7;color:#92400e}
+.A{background:#ede9fe;color:#6d28d9}
+.N{color:#e2e8f0;font-size:15px;line-height:1}
+
+/* Highlighted column */
+table.hl-active tbody tr:not(.mod-row) td.hl-col{background:rgba(99,102,241,0.07)}
+table.hl-active tbody tr:not(.mod-row):hover td.hl-col{background:#e0e7ff}
+table.hl-active .th-r1 th.hl-col-h{box-shadow:inset 0 -3px 0 rgba(255,255,255,0.6)}
+table.hl-active .th-r2 th.hl-col-h{box-shadow:inset 0 -3px 0 rgba(255,255,255,0.4)}
+
+.hidden{display:none!important}
+
+/* ── PRINT ── */
+.print-groups{display:none}
+@media print{
+  body{overflow:visible;height:auto;background:#fff}
+  .grp-section,.controls,.sbar,.legend-panel,.btn-print,.btn-legend,.hdr-pill{display:none}
+  .main-body{height:auto;display:block}
+  .hdr{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tbl-wrap{height:auto;overflow:visible}
+  .b{border:1px solid rgba(0,0,0,0.12);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mod-row td,.th-r1 th,.th-r2 th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .th-r1 th,.th-r2 th{position:static}
+  tbody tr:not(.mod-row) td:first-child{position:static}
+  .print-groups{display:block;padding:14px 24px 12px;border-bottom:2px solid #e2e8f0;page-break-after:avoid}
+  .pg-label{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#94a3b8;text-transform:uppercase;margin-bottom:10px}
+  .pg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pg-card{border-radius:7px;padding:10px 12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pg-card-name{font-size:12px;font-weight:800;color:#fff;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.25)}
+  .pg-card-role{font-size:10px;color:rgba(255,255,255,0.85);display:block;line-height:1.6}
+  .pg-card-role::before{content:'• ';opacity:0.55}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <span class="hdr-logo">EPIC</span>
+    <h1>User Groups &mdash; Permission Matrix</h1>
+    <div class="hdr-pill">
+      <span class="hdr-pill-dot"></span>
+      <span>9 groups</span>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="btn-legend" id="btnLegend" onclick="toggleLegend()">Permission Level</button>
+    <button class="btn-print" onclick="window.print()">&#x1F5A8; Print / PDF</button>
+  </div>
+</div>
+
+<div class="main-body">
+
+<div class="print-groups" id="printGroups"></div>
+
+<div class="grp-section">
+  <div class="section-label">
+    User Groups
+    <span class="hint-chip">&#x1F4CC; Click to highlight column</span>
+    <span class="hint-chip">&#x1F4C4; Hover to see job positions</span>
+  </div>
+  <div class="grp-row" id="grpRow"></div>
+</div>
+
+<div class="controls">
+  <div class="srch">
+    <span class="srch-ic">&#x1F50D;</span>
+    <input type="text" id="searchBox" placeholder="Search permissions..." oninput="applyFilter()">
+  </div>
+  <div class="ctrl-sep"></div>
+  <span class="ctrl-lbl">Module</span>
+  <div class="mod-tabs" id="modTabs"></div>
+  <button class="clear-btn" onclick="clearFilters()">&#x2715; Clear</button>
+</div>
+
+<div class="sbar">
+  <span id="sbarCount" class="sbar-ct"></span>
+  <span class="sbar-div">&middot;</span>
+  <span>Disabled modules:</span>
+  <span class="disabled-tag">Project</span><span class="disabled-tag">PMS</span><span class="disabled-tag">Payroll</span><span class="disabled-tag">Asset</span>
+  <div class="legend">
+    <span class="leg"><span class="b F" style="min-width:auto;padding:2px 7px;font-size:9px">Full</span>&nbsp;All records, all ops</span>
+    <span class="leg"><span class="b V" style="min-width:auto;padding:2px 7px;font-size:9px">View</span>&nbsp;Read-only, all records</span>
+    <span class="leg"><span class="b O" style="min-width:auto;padding:2px 7px;font-size:9px">Own</span>&nbsp;Read+write own only</span>
+    <span class="leg"><span class="b A" style="min-width:auto;padding:2px 7px;font-size:9px">Approve</span>&nbsp;Own + approve team</span>
+    <span class="leg" style="color:#94a3b8">&#x2014;&nbsp;<b style="color:#64748b">N</b>&nbsp;No access</span>
+  </div>
+</div>
+
+<div class="legend-panel closed" id="legendPanel">
+  <table class="legend-tbl">
+    <thead>
+      <tr>
+        <th>Level</th>
+        <th>Scope — whose records?</th>
+        <th>Read</th><th>Create</th><th>Edit</th><th>Delete</th><th>Approve</th>
+        <th>Typical example</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="b F">Full</span></td>
+        <td><span class="leg-scope scope-all">All employees</span></td>
+        <td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td>
+        <td>HR adds a new employee, edits any leave, deletes a record, approves anything</td>
+      </tr>
+      <tr>
+        <td><span class="b V">View</span></td>
+        <td><span class="leg-scope scope-all">All employees</span></td>
+        <td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td>
+        <td>President opens any employee's attendance report but cannot change it</td>
+      </tr>
+      <tr>
+        <td><span class="b O">Own</span></td>
+        <td><span class="leg-scope scope-own">Own records only</span></td>
+        <td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td>
+        <td>AVP applies for leave, edits their own profile — cannot see anyone else's records</td>
+      </tr>
+      <tr>
+        <td><span class="b A">Approve</span></td>
+        <td><span class="leg-scope scope-team">Own + direct reports</span></td>
+        <td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="ok">✓</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="ok">✓ team</span></td>
+        <td>Manager sees team's leave requests, approves/rejects them, submits own leave</td>
+      </tr>
+      <tr>
+        <td><span class="b" style="background:#f1f5f9;color:#94a3b8">N</span></td>
+        <td><span class="leg-scope scope-none">Hidden entirely</span></td>
+        <td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td><td class="ops"><span class="no">✗</span></td>
+        <td>Employees cannot see the Recruitment pipeline or HR configuration at all</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="tbl-wrap">
+  <table id="mainTable">
+    <thead id="mainThead"></thead>
+    <tbody id="mainTbody"></tbody>
+  </table>
+</div>
+
+</div><!-- /.main-body -->
+
+<div id="tooltip"><div class="tip-head" id="tip-head"></div><div id="tip-body"></div></div>
+
+<script>
+const GROUPS = [
+  {id:'su',  label:'Super User', card:'#1e293b', cls:'g-su', roles:['Super Admin / System Administrator']},
+  {id:'pr',  label:'President',  card:'#5b21b6', cls:'g-pr', roles:['President']},
+  {id:'coo', label:'COO',        card:'#065f46', cls:'g-coo',roles:['Chief Operating Officer']},
+  {id:'cfo', label:'VP & CFO',   card:'#0c4a6e', cls:'g-cfo',roles:['VP & Group CFO']},
+  {id:'svp', label:'SVP',        card:'#7c2d12', cls:'g-svp',roles:['Senior Vice President']},
+  {id:'avp', label:'AVP',        card:'#831843', cls:'g-avp',roles:['Associate Vice President','Sr. Associate Vice President']},
+  {id:'hr',  label:'HR',         card:'#14532d', cls:'g-hr', roles:['Sr. Executive – HR']},
+  {id:'mgr', label:'Manager',    card:'#1e3a8a', cls:'g-mgr',roles:['Manager','Senior Manager','Assistant Manager','Deputy Manager','Deputy General Manager','Asst. General Manager','General Manager','Senior General Manager','Executive Assistant','Advisor']},
+  {id:'emp', label:'Employee',   card:'#374151', cls:'g-emp',roles:['Engineer','Senior Engineer','Executive','Senior Executive','Junior Engineer','Junior Executive','GET','Graduate Engineer Trainee','Driver','Assistant','Senior Operating Engineer']},
+];
+
+const MOD_COLORS = {
+  'Auth':'#475569','Base':'#0369a1','Employee':'#0f766e',
+  'EPIC Documents':'#7c3aed','EPIC Automations':'#6d28d9','EPIC Theme':'#5b21b6',
+  'Recruitment':'#b45309','Leave':'#be185d','Onboarding':'#15803d',
+  'Attendance':'#1d4ed8','Biometric':'#475569','Helpdesk':'#c2410c',
+  'Offboarding':'#6b21a8','EPIC Meet':'#0f766e','EPIC Teams':'#0369a1','EPIC LDAP':'#374151',
+};
+
+const DISABLED = ['Project','PMS','Payroll','Asset'];
+
+const DATA = [
+  // ── Columns:  [SU,  PR,  COO, CFO, SVP, AVP, HR,  MGR, EMP]
+  // Rule: every role is also an employee → minimum O on any personal-action item.
+  // If a role already has V or F that covers own records too — only upgrade N→O.
+  // F=Full  V=View all  O=Own records only  A=Approve/team-manage  N=No access
+
+  {mod:'Auth', items:[
+    {p:'Permission',                       a:['F','N','N','N','N','N','N','N','N']},
+    {p:'Group',                            a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'Base', items:[
+    // Config records — read by executives, managed by HR; employees don't need raw objects
+    {p:'Company',                          a:['F','V','V','V','N','N','F','N','N']},
+    {p:'Department',                       a:['F','V','V','V','V','N','F','V','N']},
+    {p:'Job Position',                     a:['F','V','V','V','V','N','F','V','N']},
+    {p:'Job Role',                         a:['F','V','V','V','V','N','F','V','N']},
+    {p:'Work Type',                        a:['F','N','V','N','N','N','F','V','N']},
+    {p:'Rotating Work Type',               a:['F','N','N','N','N','N','F','V','N']},
+    // ↓ Personal assignment — every role can view own assignment
+    {p:'Rotating Work Type Assign',        a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Employee Type',                    a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Employee Shift',                   a:['F','N','V','N','N','N','F','V','N']},
+    {p:'Employee Shift Schedule',          a:['F','N','V','N','N','N','F','V','N']},
+    {p:'Rotating Shift',                   a:['F','N','N','N','N','N','F','V','N']},
+    // ↓ Personal shift assignment — every role can view own
+    {p:'Rotating Shift Assign',            a:['F','O','O','O','O','O','F','V','O']},
+    // ↓ Personal requests — every role submits their own
+    {p:'Baserequest File',                 a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Work Type Request',                a:['F','O','O','O','O','O','F','A','O']},
+    {p:'Work Type Request Comment',        a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Shift Request',                    a:['F','O','O','O','O','O','F','A','O']},
+    {p:'Shift Request Comment',            a:['F','O','O','O','O','O','F','V','O']},
+    // Config — HR & Manager only
+    {p:'Tag',                              a:['F','N','N','N','N','N','F','V','N']},
+    {p:'EPIC Mail Template',      a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Email Configuration',              a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Multiple Approval Condition',      a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Dynamic Pagination',               a:['F','V','V','V','V','V','V','V','V']},
+    {p:'Announcement Expire',              a:['F','N','N','N','N','N','F','N','N']},
+    // Announcements: everyone reads; HR creates org-wide; Manager posts for dept
+    {p:'Announcement',                     a:['F','V','V','V','V','V','F','O','V']},
+    {p:'Announcement Comment',             a:['F','O','O','O','O','O','F','O','O']},
+    {p:'Biometric Attendance',             a:['F','N','V','N','N','N','F','N','N']},
+    {p:'Holiday',                          a:['F','V','V','V','V','V','F','V','V']},
+    {p:'Company Leave',                    a:['F','V','V','V','V','V','F','V','V']},
+    {p:'Penalty Account',                  a:['F','N','V','N','N','N','F','V','N']},
+    {p:'Notification Sound',               a:['F','N','N','N','N','N','F','N','V']},
+  ]},
+
+  {mod:'Employee', items:[
+    // Every role views own profile; Managers view team; Pres–SVP view org-wide; AVP views own
+    {p:'Employee',                         a:['F','V','V','V','V','O','F','V','O']},
+    {p:'Employee Tag',                     a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Historical Employee Work Info',    a:['F','V','V','V','V','O','F','V','O']},
+    {p:'Employee Work Information',        a:['F','V','V','V','V','O','F','V','O']},
+    // Bank details: SENSITIVE — VP&CFO (finance) + HR manage; everyone else sees only own
+    {p:'Employee Bank Details',            a:['F','O','O','V','O','O','F','N','O']},
+    // Internal notes written by HR/Manager — C-suite does not need to write/read these
+    {p:'Note Files',                       a:['F','N','N','N','N','N','F','F','O']},
+    {p:'Employee Note',                    a:['F','N','N','N','N','N','F','F','O']},
+    {p:'Policy Multiple File',             a:['F','N','N','N','N','N','F','V','V']},
+    {p:'Policy',                           a:['F','V','V','V','V','V','F','V','V']},
+    // Bonus points: Pres–SVP view org-wide; AVP views own; Manager awards; Employee views own
+    {p:'Bonus Point',                      a:['F','V','V','V','V','O','F','F','O']},
+    {p:'Action Type',                      a:['F','N','N','N','N','N','F','N','N']},
+    // Disciplinary: Pres/COO/SVP view all; VP&CFO/AVP view own; HR manages; Manager creates
+    {p:'Disciplinary Action',              a:['F','V','V','O','V','O','F','F','O']},
+    {p:'Employee General Setting',         a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'EPIC Documents', items:[
+    // Every role can request/view their own documents; HR manages all; Manager views team
+    {p:'Document Request',                 a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Document',                         a:['F','O','O','O','O','O','F','V','O']},
+  ]},
+
+  {mod:'EPIC Automations', items:[
+    {p:'Mail Automation',                  a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'EPIC Theme', items:[
+    {p:'Color Theme',                      a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'Recruitment', items:[
+    {p:'Survey Template',                  a:['F','N','N','N','N','N','F','V','N']},
+    // Pres/COO view hiring pipeline; SVP views for their dept; HR manages; Manager participates
+    {p:'Recruitment',                      a:['F','V','V','N','V','N','F','V','N']},
+    {p:'Stage',                            a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Candidate',                        a:['F','V','V','N','N','N','F','V','N']},
+    {p:'Recruitment Survey',               a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Skill Zone',                       a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Skill Zone Candidate',             a:['F','N','N','N','N','N','F','N','N']},
+    // Managers conduct interviews — they rate candidates and schedule
+    {p:'Candidate Rating',                 a:['F','N','N','N','N','N','F','F','N']},
+    {p:'Schedule Interview',               a:['F','N','N','N','N','N','F','F','N']},
+    {p:'Candidate Document Request',       a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Candidate Document',               a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Linkedin Account',                 a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'Leave', items:[
+    // Leave types: everyone reads to know what types exist
+    {p:'Leave Type',                       a:['F','V','V','V','V','V','F','V','V']},
+    // Balance: Pres/COO/VP see all; SVP sees dept; AVP sees own; Manager sees team; Emp sees own
+    {p:'Available Leave',                  a:['F','V','V','V','V','O','F','V','O']},
+    // Leave requests: Pres/COO see all (oversight); VP/SVP/AVP submit own; Mgr approves team; Emp submits
+    {p:'Leave Request',                    a:['F','V','V','O','O','O','F','A','O']},
+    // ↓ Personal leave files/comments — every role manages their own
+    {p:'Leaverequest File',                a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Leaverequest Comment',             a:['F','O','O','O','O','O','F','O','O']},
+    {p:'Leave Allocation Request',         a:['F','V','V','O','O','O','F','A','O']},
+    {p:'Leaveallocationrequest Comment',   a:['F','O','O','O','O','O','F','O','O']},
+    {p:'Restrict Leave',                   a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Compensatory Leave Request',       a:['F','V','V','O','O','O','F','A','O']},
+    {p:'Leave General Setting',            a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Compensatory Leaverequest Comment',a:['F','O','O','O','O','O','F','O','O']},
+  ]},
+
+  {mod:'Onboarding', items:[
+    {p:'Onboarding Stage',                 a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Onboarding Task',                  a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Onboarding Candidate',             a:['F','V','V','N','V','N','F','V','N']},
+    {p:'Candidate Onboarding Stage',       a:['F','V','V','N','V','N','F','V','N']},
+    {p:'Historical Onboarding Task',       a:['F','N','N','N','N','N','F','V','N']},
+    // Onboarding portal: new hires (Employee group) access it; senior roles handled differently
+    {p:'Onboarding Portal',                a:['F','N','N','N','N','N','F','N','V']},
+  ]},
+
+  {mod:'Attendance', items:[
+    // Activity log: COO (ops) + HR monitor; Manager views team; everyone else sees own
+    {p:'Attendance Activity',              a:['F','O','V','O','O','O','F','V','O']},
+    // Batch entry: COO + HR + Manager (bulk team entry); not personal
+    {p:'Batch Attendance',                 a:['F','N','V','N','N','N','F','V','N']},
+    // Historical: Pres/COO/VP/SVP view for reports; AVP sees own; Manager views team; Emp sees own
+    {p:'Historical Attendance',            a:['F','V','V','V','V','O','F','V','O']},
+    {p:'Attendance',                       a:['F','V','V','V','V','O','F','V','O']},
+    // Geofence OD: COO + HR manage; Manager views team; everyone else sees own
+    {p:'Attendance Geofence OD Detail',    a:['F','O','V','O','O','O','F','V','O']},
+    // ↓ Attendance correction requests — every role submits their own
+    {p:'Attendance Request File',          a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Attendance Request Comment',       a:['F','O','O','O','O','O','F','O','O']},
+    // Hour account: Pres/COO/VP/SVP view all; AVP sees own; Manager views team; Emp sees own
+    {p:'Hour Account',                     a:['F','V','V','V','V','O','F','V','O']},
+    // Late/early report: Pres/COO/SVP view; VP&CFO/AVP see own; Manager views team; Emp sees own
+    {p:'Attendance Late Come Early Out',   a:['F','V','V','O','V','O','F','V','O']},
+    // Policy config: COO + HR only
+    {p:'Attendance Validation Condition',  a:['F','N','V','N','N','N','F','N','N']},
+    {p:'Grace Time',                       a:['F','N','V','N','N','N','F','N','N']},
+    {p:'Attendance General Setting',       a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Correction Cutoff Setting',        a:['F','N','N','N','N','N','F','N','N']},
+    // Work record: Pres/COO/VP/SVP view; AVP sees own; Manager views team; Emp sees own
+    {p:'Work Record',                      a:['F','V','V','V','V','O','F','V','O']},
+    {p:'Attendance Workflow Setting',      a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Attendance Reminder Rule',         a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Attendance Escalation Rule',       a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Attendance Automation Log',        a:['F','N','V','N','N','N','F','V','N']},
+  ]},
+
+  {mod:'Biometric', items:[
+    {p:'Biometric Device',                 a:['F','N','V','N','N','N','F','N','N']},
+    {p:'Employee in Biometric Device',     a:['F','N','V','N','N','N','F','V','N']},
+    {p:'Cosec Attendance Arguments',       a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'Helpdesk', items:[
+    {p:'Department Manager',               a:['F','V','V','N','V','N','F','V','N']},
+    {p:'Ticket Type',                      a:['F','N','N','N','N','N','F','V','N']},
+    // Tickets: Pres/COO/SVP view all; VP&CFO/AVP submit own; Manager handles team; Emp submits own
+    {p:'Ticket',                           a:['F','V','V','O','V','O','F','F','O']},
+    // Claims: Pres/COO/VP/SVP view all; AVP submits own; Manager approves team; Emp submits own
+    {p:'Claim Request',                    a:['F','V','V','V','V','O','F','A','O']},
+    {p:'Comment',                          a:['F','O','O','O','O','O','F','O','O']},
+    // FAQ Category: everyone reads to browse FAQs; HR & Manager configure
+    {p:'FAQ Category',                     a:['F','V','V','V','V','V','F','V','V']},
+    {p:'FAQ',                              a:['F','V','V','V','V','V','F','V','V']},
+  ]},
+
+  {mod:'Offboarding', items:[
+    // Pipeline: Pres/COO/SVP view; VP&CFO view (for final settlement planning); Manager views team
+    {p:'Offboarding',                      a:['F','V','V','V','V','N','F','V','N']},
+    {p:'Offboarding Stage',                a:['F','N','N','N','N','N','F','N','N']},
+    {p:'Offboarding Stage Multiple File',  a:['F','N','N','N','N','N','F','N','N']},
+    // Offboarding record: Pres/COO/SVP view all; VP&CFO/AVP see own; Manager views team; Emp sees own
+    {p:'Offboarding Employee',             a:['F','V','V','O','V','O','F','V','O']},
+    // Resignation: Pres/COO/SVP view; VP&CFO/AVP submit own; Manager views; Emp submits own
+    {p:'Resignation Letter',               a:['F','V','V','O','V','O','F','V','O']},
+    {p:'Offboarding Task',                 a:['F','N','N','N','N','N','F','V','N']},
+    // ↓ Every role completes their own offboarding tasks when leaving
+    {p:'Historical Employee Task',         a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Employee Task',                    a:['F','O','O','O','O','O','F','V','O']},
+    // Exit reason: Pres/COO/SVP view for retention insight; VP&CFO/AVP submit own; Mgr views; Emp submits
+    {p:'Exit Reason',                      a:['F','V','V','O','V','O','F','V','O']},
+    // Internal notes: HR & Manager only
+    {p:'Offboarding Note',                 a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Offboarding General Setting',      a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  // ── DISABLED MODULES (kept in data for completeness) ──
+  {mod:'Project', items:[
+    // Managers own project management; C-suite views; HR views for resource planning; Emp works on tasks
+    {p:'Project',       a:['F','V','V','V','V','V','V','F','O']},
+    {p:'Project Stage', a:['F','V','V','V','V','V','V','F','O']},
+    {p:'Task',          a:['F','V','V','V','V','V','V','F','O']},
+    // Timesheets: everyone logs their own; Manager reviews team; C-suite views org summary
+    {p:'Time Sheet',    a:['F','O','O','O','O','O','V','F','O']},
+  ]},
+
+  {mod:'PMS', items:[
+    {p:'Period',                         a:['F','V','V','V','V','V','F','V','N']},
+    {p:'Historical Key Result',          a:['F','V','V','V','V','O','V','V','O']},
+    {p:'Key Result',                     a:['F','V','V','V','V','O','V','F','O']},
+    {p:'Historical Objective',           a:['F','V','V','V','V','O','V','V','O']},
+    {p:'Objective',                      a:['F','V','V','V','V','O','V','F','O']},
+    {p:'Historical Employee Objective',  a:['F','V','V','V','V','O','V','V','O']},
+    // Everyone manages their own objectives; Managers set for team; C-suite sets org objectives
+    {p:'Employee Objective',             a:['F','O','O','O','O','O','V','F','O']},
+    {p:'Historical Comment',             a:['F','V','V','V','V','O','V','V','O']},
+    {p:'Comment',                        a:['F','O','O','O','O','O','O','O','O']},
+    {p:'Historical Employee Key Result', a:['F','V','V','V','V','O','V','V','O']},
+    {p:'Employee Key Result',            a:['F','O','O','O','O','O','V','F','O']},
+    {p:'Question Template',              a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Question',                       a:['F','N','N','N','N','N','F','V','N']},
+    {p:'Question Options',               a:['F','N','N','N','N','N','F','V','N']},
+    // Feedback: everyone gives/receives feedback
+    {p:'Feedback',                       a:['F','V','V','V','V','O','F','F','O']},
+    {p:'Anonymous Feedback',             a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Answer',                         a:['F','O','O','O','O','O','V','V','O']},
+    {p:'Key Result Feedback',            a:['F','V','V','V','V','O','V','V','O']},
+    {p:'Meetings',                       a:['F','O','O','O','O','O','O','O','O']},
+    {p:'Meetings Answer',                a:['F','O','O','O','O','O','O','O','O']},
+    {p:'Employee Bonus Point',           a:['F','V','V','V','V','O','F','V','O']},
+    {p:'Bonus Point Setting',            a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+
+  {mod:'Payroll', items:[
+    // VP&CFO has Full payroll; C-suite views summaries; Manager/Emp see own only
+    {p:'Filing Status',                       a:['F','V','N','F','V','N','F','N','N']},
+    {p:'Contract',                            a:['F','O','O','F','O','O','F','V','O']},
+    {p:'Allowance',                           a:['F','O','O','F','O','O','F','V','O']},
+    {p:'Deduction',                           a:['F','O','O','F','O','O','F','V','O']},
+    // Payslip: VP&CFO manages all; Manager sees own; everyone else sees own
+    {p:'Payslip',                             a:['F','O','O','F','O','O','F','O','O']},
+    {p:'Loan Account',                        a:['F','O','O','F','O','O','F','V','O']},
+    // Reimbursement: everyone submits own; Manager approves team; HR manages; VP&CFO views all
+    {p:'Reimbursement',                       a:['F','O','O','V','O','O','F','A','O']},
+    {p:'Reimbursement File',                  a:['F','O','O','O','O','O','F','V','O']},
+    {p:'Reimbursementrequest Comment',        a:['F','O','O','O','O','O','F','O','O']},
+    // Payroll config: VP&CFO + HR only
+    {p:'Payroll General Setting',             a:['F','N','N','F','N','N','F','N','N']},
+    {p:'Encashment General Settings',         a:['F','N','N','F','N','N','F','N','N']},
+    {p:'Payslip Auto Generate',               a:['F','N','N','F','N','N','F','N','N']},
+    {p:'Payslip Attendance Reminder Setting', a:['F','N','N','F','N','N','F','N','N']},
+    {p:'Payslip Attendance Reminder Log',     a:['F','N','N','F','N','N','F','N','N']},
+    {p:'Payroll Settings',                    a:['F','N','N','F','N','N','F','N','N']},
+    {p:'Tax Bracket',                         a:['F','V','N','F','V','N','F','N','N']},
+  ]},
+
+  {mod:'Asset', items:[
+    {p:'Asset Category',  a:['F','V','V','V','N','N','F','V','N']},
+    {p:'Asset Batch',     a:['F','V','V','V','N','N','F','V','N']},
+    // Everyone can view available assets
+    {p:'Asset',           a:['F','V','V','V','V','V','F','V','V']},
+    // Asset allocation: everyone can see their own allocation
+    {p:'Asset Allocation',a:['F','V','V','V','V','O','F','V','O']},
+    // Asset request: every role can request an asset for themselves
+    {p:'Asset Request',   a:['F','O','O','O','O','O','F','A','O']},
+  ]},
+
+  {mod:'EPIC Meet', items:[
+    {p:'Google Cloud Credential', a:['F','N','N','N','N','N','F','N','N']},
+    // Everyone schedules their own Google meetings
+    {p:'Google Meeting',          a:['F','O','O','O','O','O','O','O','O']},
+  ]},
+
+  {mod:'EPIC Teams', items:[
+    {p:'Teams Cloud Credential',  a:['F','N','N','N','N','N','F','N','N']},
+    // Everyone schedules their own Teams meetings
+    {p:'Teams Meeting',           a:['F','O','O','O','O','O','O','O','O']},
+  ]},
+
+  {mod:'EPIC LDAP', items:[
+    {p:'LDAP Settings',           a:['F','N','N','N','N','N','F','N','N']},
+  ]},
+];
+
+const ACTIVE_DATA = DATA.filter(m => !DISABLED.includes(m.mod));
+function badge(c){
+  if(c==='N') return '<span class="b N">&middot;</span>';
+  const lbl={F:'Full',V:'View',O:'Own',A:'Approve'};
+  return `<span class="b ${c}">${lbl[c]}</span>`;
+}
+
+// ── LEGEND TOGGLE ──
+function toggleLegend(){
+  const panel = document.getElementById('legendPanel');
+  const btn   = document.getElementById('btnLegend');
+  const isOpen = panel.classList.contains('open');
+  panel.classList.toggle('open', !isOpen);
+  panel.classList.toggle('closed', isOpen);
+  btn.classList.toggle('active', !isOpen);
+}
+
+// ── GROUP CARDS ──
+let activeHL = null;
+function buildGroupCards(){
+  const row = document.getElementById('grpRow');
+  const tip = document.getElementById('tooltip');
+  GROUPS.forEach((g,i)=>{
+    const card = document.createElement('div');
+    card.className = 'grp-card';
+    card.style.cssText = `background:${g.card};--gc:${g.card}`;
+    card.innerHTML = `
+      <div class="grp-name">${g.label}</div>
+      <span class="grp-count">${g.roles.length} position${g.roles.length>1?'s':''}</span>
+      <span class="grp-hint">hover for roles &nbsp;&#8226;&nbsp; click to highlight</span>`;
+    card.addEventListener('click', ()=>toggleHighlight(i, card));
+    card.addEventListener('mouseenter', e=>showTip(g, e));
+    card.addEventListener('mousemove',  e=>moveTip(e));
+    card.addEventListener('mouseleave', ()=>{ tip.style.display='none'; });
+    row.appendChild(card);
+  });
+}
+
+function showTip(g, e){
+  const tip = document.getElementById('tooltip');
+  const head = document.getElementById('tip-head');
+  head.innerHTML = `<span class="tip-badge" style="background:${g.card}"></span>${g.label} — Job Positions`;
+  document.getElementById('tip-body').innerHTML = g.roles.map(r=>`<span class="tip-role">${r}</span>`).join('');
+  tip.style.display = 'block';
+  moveTip(e);
+}
+function moveTip(e){
+  const tip = document.getElementById('tooltip');
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = e.clientX + 18, y = e.clientY + 14;
+  if(x + tw > window.innerWidth - 10) x = e.clientX - tw - 12;
+  if(y + th > window.innerHeight - 10) y = e.clientY - th - 10;
+  tip.style.left = x + 'px';
+  tip.style.top  = y + 'px';
+}
+
+function toggleHighlight(idx, card){
+  const cards = document.querySelectorAll('.grp-card');
+  const table = document.getElementById('mainTable');
+  if(activeHL === idx){
+    activeHL = null;
+    cards.forEach(c=>c.classList.remove('hl'));
+    table.classList.remove('hl-active');
+    document.querySelectorAll('.hl-col,.hl-col-h').forEach(el=>el.classList.remove('hl-col','hl-col-h'));
+    return;
+  }
+  activeHL = idx;
+  cards.forEach((c,i)=>c.classList.toggle('hl', i===idx));
+  const colN = idx+2;
+  table.classList.add('hl-active');
+  document.querySelectorAll('.hl-col,.hl-col-h').forEach(el=>el.classList.remove('hl-col','hl-col-h'));
+  document.querySelectorAll(`#mainTable tbody tr:not(.mod-row) td:nth-child(${colN})`).forEach(td=>td.classList.add('hl-col'));
+  document.querySelectorAll(`#mainTable thead th:nth-child(${colN})`).forEach(th=>th.classList.add('hl-col-h'));
+  let s = document.getElementById('hlStyle');
+  if(!s){s=document.createElement('style');s.id='hlStyle';document.head.appendChild(s);}
+  s.textContent=`.hl-col{background:${GROUPS[idx].card}22 !important;}.hl-col-h{box-shadow:inset 0 -3px 0 rgba(255,255,255,0.7);}`;
+}
+
+// ── MODULE TABS ──
+let activeModule = '';
+function buildModTabs(){
+  const wrap = document.getElementById('modTabs');
+  const all = document.createElement('button');
+  all.className='mtab active'; all.textContent='All'; all.dataset.mod='';
+  all.onclick=()=>setMod('',all);
+  wrap.appendChild(all);
+  ACTIVE_DATA.forEach(m=>{
+    const btn = document.createElement('button');
+    btn.className='mtab'; btn.textContent=m.mod; btn.dataset.mod=m.mod;
+    btn.style.setProperty('--mc', MOD_COLORS[m.mod]||'#374151');
+    btn.onclick=()=>setMod(m.mod, btn);
+    wrap.appendChild(btn);
+  });
+}
+function setMod(mod, btn){
+  activeModule = mod;
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('active', b===btn));
+  applyFilter();
+}
+
+// ── TABLE ──
+function buildTable(){
+  const thead = document.getElementById('mainThead');
+  const tbody = document.getElementById('mainTbody');
+
+  // Row 1: group names with colors
+  let r1 = '<tr class="th-r1"><th>Permission / Object</th>';
+  GROUPS.forEach(g=>{ r1 += `<th class="${g.cls}">${g.label}</th>`; });
+  r1 += '</tr>';
+
+  // Row 2: role count (hover handled by JS on cards)
+  let r2 = '<tr class="th-r2"><th>Module → Permission</th>';
+  GROUPS.forEach(g=>{ r2 += `<th class="${g.cls}">${g.roles.length} role${g.roles.length>1?'s':''}</th>`; });
+  r2 += '</tr>';
+
+  thead.innerHTML = r1 + r2;
+
+  let html = ''; let total = 0;
+  ACTIVE_DATA.forEach(mod=>{
+    const mc = MOD_COLORS[mod.mod] || '#475569';
+    html += `<tr class="mod-row" data-mod="${mod.mod}" style="background:${mc}">
+      <td colspan="${GROUPS.length+1}" style="background:${mc}">${mod.mod}</td>
+    </tr>`;
+    mod.items.forEach(item=>{
+      total++;
+      html += `<tr data-mod="${mod.mod}" data-perm="${item.p.toLowerCase()}"><td>${item.p}</td>`;
+      item.a.forEach(code=>{ html += `<td>${badge(code)}</td>`; });
+      html += '</tr>';
+    });
+  });
+  tbody.innerHTML = html;
+  updateCount(total);
+}
+
+// ── FILTER ──
+function applyFilter(){
+  const search = document.getElementById('searchBox').value.toLowerCase().trim();
+  const mod = activeModule.toLowerCase();
+  const rows = document.querySelectorAll('#mainTbody tr');
+  let vis = 0;
+  rows.forEach(r=>{
+    const rmod  = (r.dataset.mod||'').toLowerCase();
+    const rperm = (r.dataset.perm||'');
+    const isMod = r.classList.contains('mod-row');
+    if(isMod){ r.classList.toggle('hidden', !!(mod && rmod !== mod)); return; }
+    const modOk = !mod || rmod === mod;
+    const srchOk = !search || rperm.includes(search) || rmod.includes(search);
+    r.classList.toggle('hidden', !(modOk && srchOk));
+    if(modOk && srchOk) vis++;
+  });
+  updateCount(vis);
+}
+
+function updateCount(n){
+  document.getElementById('sbarCount').textContent = `${n} permission objects visible`;
+}
+
+function clearFilters(){
+  document.getElementById('searchBox').value = '';
+  setMod('', document.querySelector('.mtab'));
+}
+
+function buildPrintGroups(){
+  const el = document.getElementById('printGroups');
+  let html = '<div class="pg-label">User Groups &amp; Job Positions</div><div class="pg-grid">';
+  GROUPS.forEach(g=>{
+    html += `<div class="pg-card" style="background:${g.card}">
+      <div class="pg-card-name">${g.label}</div>
+      ${g.roles.map(r=>`<span class="pg-card-role">${r}</span>`).join('')}
+    </div>`;
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+buildGroupCards();
+buildPrintGroups();
+buildModTabs();
+buildTable();
+</script>
+</body>
+</html>
